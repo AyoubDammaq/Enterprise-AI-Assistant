@@ -72,7 +72,8 @@ public sealed class RagPipelineIntegrationTests
 
             var indexer = new KnowledgeIndexer(
                 embeddingService,
-                vectorStore);
+                vectorStore,
+                new InMemoryKeywordStore());
 
             var retriever = new KnowledgeRetriever(
                 embeddingService,

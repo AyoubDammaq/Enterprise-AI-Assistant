@@ -3,16 +3,16 @@ using EnterpriseAIAssistant.Application.Interfaces;
 
 namespace EnterpriseAIAssistant.Infrastructure.Retrieval;
 
-public sealed class KnowledgeIndexer : IKnowledgeIndexer
+public sealed class KnowledgeIndexer(IEmbeddingService embeddingService, IVectorStore vectorStore, IKeywordStore keywordStore) : IKnowledgeIndexer
 {
-    private readonly IEmbeddingService _embeddingService;
-    private readonly IVectorStore _vectorStore;
+    private readonly IEmbeddingService _embeddingService =
+        embeddingService ?? throw new ArgumentNullException(nameof(embeddingService));
 
-    public KnowledgeIndexer(IEmbeddingService embeddingService, IVectorStore vectorStore)
-    {
-        _embeddingService = embeddingService;
-        _vectorStore = vectorStore;
-    }
+    private readonly IVectorStore _vectorStore =
+        vectorStore ?? throw new ArgumentNullException(nameof(vectorStore));
+
+    private readonly IKeywordStore _keywordStore =
+        keywordStore ?? throw new ArgumentNullException(nameof(keywordStore));
 
     public async Task<int> IndexAsync(
         IEnumerable<DocumentChunk> chunks,
@@ -42,7 +42,12 @@ public sealed class KnowledgeIndexer : IKnowledgeIndexer
 
         // One upsert after embeddings are prepared avoids partially writing a batch on an
         // embedding-provider failure. The store validates dimensions before mutating state.
+        // Store semantic embeddings first to preserve the existing RAG behavior.
         await _vectorStore.UpsertAsync(embeddedChunks, cancellationToken);
+
+        // Then index the same chunks for lexical search.
+        await _keywordStore.UpsertAsync(materialized, cancellationToken);
+
         return embeddedChunks.Count;
     }
 }

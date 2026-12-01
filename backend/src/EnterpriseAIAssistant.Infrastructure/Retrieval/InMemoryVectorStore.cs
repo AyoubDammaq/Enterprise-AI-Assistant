@@ -172,6 +172,7 @@ public sealed class InMemoryVectorStore(ILogger<InMemoryVectorStore> logger, IOp
             .Where(item => item.SimilarityScore >= _retrievalOptions.MinimumSimilarityScore)
             .OrderByDescending(item => item.SimilarityScore)
             .ThenBy(item => item.Chunk.Source, StringComparer.Ordinal)
+            .ThenBy(item => item.Chunk.DocumentId, StringComparer.Ordinal)
             .ThenBy(item => item.Chunk.ChunkIndex)
             .Take(topK)
             .ToArray();

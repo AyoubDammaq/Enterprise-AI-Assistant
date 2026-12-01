@@ -73,6 +73,7 @@ namespace EnterpriseAIAssistant.Infrastructure.Extensions
                 configuration.GetSection(OllamaEmbeddingOptions.SectionName));
             services.AddHttpClient<IEmbeddingService, OllamaEmbeddingService>();
             services.AddSingleton<IVectorStore, InMemoryVectorStore>();
+            services.AddSingleton<IKeywordStore, InMemoryKeywordStore>();
             services.AddScoped<IKnowledgeIndexer, KnowledgeIndexer>();
             services.AddScoped<IKnowledgeRetriever, KnowledgeRetriever>();
 

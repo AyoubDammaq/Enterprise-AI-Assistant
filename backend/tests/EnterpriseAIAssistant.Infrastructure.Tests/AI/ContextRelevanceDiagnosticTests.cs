@@ -57,7 +57,8 @@ namespace EnterpriseAIAssistant.Infrastructure.Tests.AI
 
             IKnowledgeIndexer indexer = new KnowledgeIndexer(
                 embeddingService,
-                vectorStore);
+                vectorStore,
+                new InMemoryKeywordStore());
 
             IKnowledgeRetriever retriever = new KnowledgeRetriever(
                 embeddingService,

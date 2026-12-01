@@ -646,6 +646,42 @@ public sealed class InMemoryVectorStoreTests
         Assert.Equal("support-faq.md", result.Chunk.Source);
     }
 
+    [Fact]
+    public async Task SearchAsync_WhenSourceAndChunkIndexAreEqual_UsesDocumentIdForOrdering()
+    {
+        var store = CreateStore();
+
+        await store.UpsertAsync(
+        [
+            CreateEmbeddedChunk("doc-b", "guide.md", 0, [1f, 0f]),
+        CreateEmbeddedChunk("doc-a", "guide.md", 0, [1f, 0f])
+        ]);
+
+        var results = await store.SearchAsync([1f, 0f], topK: 5);
+
+        Assert.Equal(2, results.Count);
+        Assert.Equal("doc-a", results[0].Chunk.DocumentId);
+        Assert.Equal("doc-b", results[1].Chunk.DocumentId);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_WhenBatchContainsDuplicateKeys_LastChunkWins()
+    {
+        var store = CreateStore();
+
+        await store.UpsertAsync(
+        [
+            Embedded("guide.md", 0, "old content", new float[] { 1f, 0f }),
+        Embedded("guide.md", 0, "new content", new float[] { 0f, 1f })
+        ]);
+
+        var results = await store.SearchAsync(new float[] { 0f, 1f }, topK: 5);
+
+        var result = Assert.Single(results);
+        Assert.Equal("new content", result.Chunk.Content);
+        Assert.Equal(1d, result.SimilarityScore, precision: 6);
+    }
+
     private static EmbeddedChunk CreateEmbeddedChunk(
         string documentId,
         string source,

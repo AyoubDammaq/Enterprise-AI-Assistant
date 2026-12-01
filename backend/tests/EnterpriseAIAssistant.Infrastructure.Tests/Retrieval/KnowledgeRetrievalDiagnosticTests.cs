@@ -64,7 +64,8 @@ namespace EnterpriseAIAssistant.Infrastructure.Tests.Retrieval
 
             IKnowledgeIndexer indexer = new KnowledgeIndexer(
                 embeddingService,
-                vectorStore);
+                vectorStore,
+                new InMemoryKeywordStore());
 
             IKnowledgeRetriever retriever = new KnowledgeRetriever(
                 embeddingService,
@@ -552,7 +553,8 @@ namespace EnterpriseAIAssistant.Infrastructure.Tests.Retrieval
 
             IKnowledgeIndexer indexer = new KnowledgeIndexer(
                 embeddingService,
-                vectorStore);
+                vectorStore,
+                new InMemoryKeywordStore());
 
             IKnowledgeRetriever retriever = new KnowledgeRetriever(
                 embeddingService,
@@ -809,7 +811,8 @@ namespace EnterpriseAIAssistant.Infrastructure.Tests.Retrieval
 
                 IKnowledgeIndexer indexer = new KnowledgeIndexer(
                     embeddingService,
-                    vectorStore);
+                    vectorStore,
+                    new InMemoryKeywordStore());
 
                 IKnowledgeRetriever retriever = new KnowledgeRetriever(
                     embeddingService,

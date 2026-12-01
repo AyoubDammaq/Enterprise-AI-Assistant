@@ -108,7 +108,8 @@ public sealed class RagPipelineIntegrationTests
             IKnowledgeIndexer indexer =
                 new KnowledgeIndexer(
                     embeddingService,
-                    vectorStore);
+                    vectorStore,
+                    new InMemoryKeywordStore());
 
             IKnowledgeRetriever retriever =
                 new KnowledgeRetriever(
