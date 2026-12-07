@@ -60,7 +60,7 @@ namespace EnterpriseAIAssistant.Infrastructure.Tests.AI
                 vectorStore,
                 new InMemoryKeywordStore());
 
-            IKnowledgeRetriever retriever = new KnowledgeRetriever(
+            IVectorRetriever retriever = new KnowledgeRetriever(
                 embeddingService,
                 vectorStore,
                 Options.Create(new RetrievalOptions { TopK = 5 }));
@@ -194,7 +194,7 @@ namespace EnterpriseAIAssistant.Infrastructure.Tests.AI
                     Console.WriteLine(
                         $"Source: {Path.GetFileName(result.Chunk.Source)} | " +
                         $"Chunk: {result.Chunk.ChunkIndex} | " +
-                        $"Score: {result.SimilarityScore:F4}");
+                        $"Score: {result.RelevanceScore:F4}");
 
                     Console.WriteLine("----- CHUNK CONTENT BEGIN -----");
                     Console.WriteLine(result.Chunk.Content);

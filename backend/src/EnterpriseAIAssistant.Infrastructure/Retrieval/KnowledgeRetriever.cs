@@ -8,7 +8,7 @@ namespace EnterpriseAIAssistant.Infrastructure.Retrieval;
 public sealed class KnowledgeRetriever(
     IEmbeddingService embeddingService,
     IVectorStore vectorStore,
-    IOptions<RetrievalOptions> retrievalOptions) : IKnowledgeRetriever
+    IOptions<RetrievalOptions> retrievalOptions) : IVectorRetriever
 {
     private readonly IEmbeddingService _embeddingService = embeddingService;
     private readonly IVectorStore _vectorStore = vectorStore;

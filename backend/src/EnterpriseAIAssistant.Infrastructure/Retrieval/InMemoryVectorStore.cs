@@ -169,8 +169,8 @@ public sealed class InMemoryVectorStore(ILogger<InMemoryVectorStore> logger, IOp
         }
 
         IReadOnlyList<RetrievedChunk> result = ranked
-            .Where(item => item.SimilarityScore >= _retrievalOptions.MinimumSimilarityScore)
-            .OrderByDescending(item => item.SimilarityScore)
+            .Where(item => item.RelevanceScore >= _retrievalOptions.MinimumSimilarityScore)
+            .OrderByDescending(item => item.RelevanceScore)
             .ThenBy(item => item.Chunk.Source, StringComparer.Ordinal)
             .ThenBy(item => item.Chunk.DocumentId, StringComparer.Ordinal)
             .ThenBy(item => item.Chunk.ChunkIndex)

@@ -26,9 +26,9 @@ public sealed class InMemoryVectorStoreTests
 
         Assert.Equal(2, results.Count);
         Assert.Equal("password-reset.md", results[0].Chunk.Source);
-        Assert.Equal(1d, results[0].SimilarityScore, precision: 6);
+        Assert.Equal(1d, results[0].RelevanceScore, precision: 6);
         Assert.Equal("email.md", results[1].Chunk.Source);
-        Assert.Equal(0.8d, results[1].SimilarityScore, precision: 5);
+        Assert.Equal(0.8d, results[1].RelevanceScore, precision: 5);
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class InMemoryVectorStoreTests
 
         var result = Assert.Single(results);
         Assert.Equal("updated content", result.Chunk.Content);
-        Assert.Equal(1d, result.SimilarityScore, precision: 6);
+        Assert.Equal(1d, result.RelevanceScore, precision: 6);
     }
 
     [Fact]
@@ -211,7 +211,7 @@ public sealed class InMemoryVectorStoreTests
         Assert.Single(results);
         Assert.Equal("relevant.md", results[0].Chunk.Source);
         Assert.True(
-            results[0].SimilarityScore >=
+            results[0].RelevanceScore >=
             0.50);
     }
 
@@ -246,7 +246,7 @@ public sealed class InMemoryVectorStoreTests
 
         Assert.All(results, result =>
             Assert.True(
-                result.SimilarityScore >=
+                result.RelevanceScore >=
                 0.50));
 
         Assert.Equal(
@@ -395,7 +395,7 @@ public sealed class InMemoryVectorStoreTests
 
         Assert.Equal(
             0.50,
-            result.SimilarityScore,
+            result.RelevanceScore,
             precision: 6);
     }
 
@@ -679,7 +679,7 @@ public sealed class InMemoryVectorStoreTests
 
         var result = Assert.Single(results);
         Assert.Equal("new content", result.Chunk.Content);
-        Assert.Equal(1d, result.SimilarityScore, precision: 6);
+        Assert.Equal(1d, result.RelevanceScore, precision: 6);
     }
 
     private static EmbeddedChunk CreateEmbeddedChunk(

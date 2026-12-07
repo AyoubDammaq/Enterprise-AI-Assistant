@@ -107,11 +107,11 @@ public sealed class RagPipelineIntegrationTests
 
             Assert.All(results, result =>
                 Assert.True(
-                    result.SimilarityScore >=
+                    result.RelevanceScore >=
                     0.50));
 
             Assert.True(
-                double.IsFinite(results[0].SimilarityScore));
+                double.IsFinite(results[0].RelevanceScore));
         }
         finally
         {

@@ -75,7 +75,7 @@ namespace EnterpriseAIAssistant.Infrastructure.Extensions
             services.AddSingleton<IVectorStore, InMemoryVectorStore>();
             services.AddSingleton<IKeywordStore, InMemoryKeywordStore>();
             services.AddScoped<IKnowledgeIndexer, KnowledgeIndexer>();
-            services.AddScoped<IKnowledgeRetriever, KnowledgeRetriever>();
+            services.AddScoped<IVectorRetriever, KnowledgeRetriever>();
 
             return services;
         }

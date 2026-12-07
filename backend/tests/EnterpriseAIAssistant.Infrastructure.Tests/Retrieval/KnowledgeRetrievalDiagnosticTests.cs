@@ -3,7 +3,6 @@ using EnterpriseAIAssistant.Infrastructure.Configuration;
 using EnterpriseAIAssistant.Infrastructure.Documents;
 using EnterpriseAIAssistant.Infrastructure.Retrieval;
 using EnterpriseAIAssistant.Infrastructure.Tests.Evaluation;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -67,7 +66,7 @@ namespace EnterpriseAIAssistant.Infrastructure.Tests.Retrieval
                 vectorStore,
                 new InMemoryKeywordStore());
 
-            IKnowledgeRetriever retriever = new KnowledgeRetriever(
+            IVectorRetriever retriever = new KnowledgeRetriever(
                 embeddingService,
                 vectorStore,
                 Options.Create(new RetrievalOptions { TopK = topK }));
@@ -262,7 +261,7 @@ namespace EnterpriseAIAssistant.Infrastructure.Tests.Retrieval
                         result.Chunk.ChunkId,
                         Path.GetFileName(result.Chunk.Source),
                         result.Chunk.ChunkIndex,
-                        result.SimilarityScore,
+                        result.RelevanceScore,
                         result.Chunk.Content);
                 }
 
@@ -556,7 +555,7 @@ namespace EnterpriseAIAssistant.Infrastructure.Tests.Retrieval
                 vectorStore,
                 new InMemoryKeywordStore());
 
-            IKnowledgeRetriever retriever = new KnowledgeRetriever(
+            IVectorRetriever retriever = new KnowledgeRetriever(
                 embeddingService,
                 vectorStore,
                 Options.Create(new RetrievalOptions
@@ -626,7 +625,7 @@ namespace EnterpriseAIAssistant.Infrastructure.Tests.Retrieval
                         "Source={Source} | Chunk={ChunkIndex} | Score={Score:F4}",
                         Path.GetFileName(result.Chunk.Source),
                         result.Chunk.ChunkIndex,
-                        result.SimilarityScore);
+                        result.RelevanceScore);
                 }
 
                 if (testCase.ExpectedSource is not null)
@@ -814,7 +813,7 @@ namespace EnterpriseAIAssistant.Infrastructure.Tests.Retrieval
                     vectorStore,
                     new InMemoryKeywordStore());
 
-                IKnowledgeRetriever retriever = new KnowledgeRetriever(
+                IVectorRetriever retriever = new KnowledgeRetriever(
                     embeddingService,
                     vectorStore,
                     Options.Create(new RetrievalOptions
@@ -869,7 +868,7 @@ namespace EnterpriseAIAssistant.Infrastructure.Tests.Retrieval
                             "Source={Source}, Chunk={ChunkIndex}, Score={Score:F4}",
                             Path.GetFileName(result.Chunk.Source),
                             result.Chunk.ChunkIndex,
-                            result.SimilarityScore);
+                            result.RelevanceScore);
                     }
 
 
