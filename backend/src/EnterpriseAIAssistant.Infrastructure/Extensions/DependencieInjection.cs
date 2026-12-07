@@ -68,6 +68,17 @@ namespace EnterpriseAIAssistant.Infrastructure.Extensions
                     "MinimumSimilarityScore must be between 0.0 and 1.0.")
                 .ValidateOnStart();
 
+            services.AddOptions<HybridRetrievalOptions>()
+                .Bind(configuration.GetSection(HybridRetrievalOptions.SectionName))
+                .Validate(
+                    options => options.CandidateTopK is >= 1
+                               and <= RetrievalLimits.MaximumTopK,
+                    $"CandidateTopK must be between 1 and {RetrievalLimits.MaximumTopK}.")
+                .Validate(
+                    options => options.RrfConstant >= 1,
+                    "RrfConstant must be greater than or equal to 1.")
+                .ValidateOnStart();
+
             // RAG Day 5: Ollama embeddings and in-memory vector retrieval.
             services.Configure<OllamaEmbeddingOptions>(
                 configuration.GetSection(OllamaEmbeddingOptions.SectionName));
@@ -75,7 +86,11 @@ namespace EnterpriseAIAssistant.Infrastructure.Extensions
             services.AddSingleton<IVectorStore, InMemoryVectorStore>();
             services.AddSingleton<IKeywordStore, InMemoryKeywordStore>();
             services.AddScoped<IKnowledgeIndexer, KnowledgeIndexer>();
+            // Vector engine used internally by the hybrid retriever.
             services.AddScoped<IVectorRetriever, KnowledgeRetriever>();
+
+            // Hybrid retrieval exposed to the application layer.
+            services.AddScoped<IKnowledgeRetriever, HybridKnowledgeRetriever>();
 
             return services;
         }
