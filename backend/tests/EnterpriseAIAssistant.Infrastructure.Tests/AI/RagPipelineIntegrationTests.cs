@@ -25,6 +25,22 @@ public sealed class RagPipelineIntegrationTests
     private const string NoContextMessage =
         "I couldn't find relevant information in the available documents.";
 
+    private sealed class VectorRetrieverAdapter(IVectorRetriever inner) : IKnowledgeRetriever
+    {
+        public Task<IReadOnlyList<RetrievedChunk>> SearchAsync(
+            string query,
+            int? topK = null,
+            CancellationToken cancellationToken = default,
+            string? sourceFilter = null)
+        {
+            return inner.SearchAsync(
+                query,
+                topK,
+                cancellationToken,
+                sourceFilter);
+        }
+    }
+
     private sealed class RagFixture : IDisposable
     {
         public HttpClient HttpClient { get; }
@@ -108,9 +124,10 @@ public sealed class RagPipelineIntegrationTests
             IKnowledgeIndexer indexer =
                 new KnowledgeIndexer(
                     embeddingService,
-                    vectorStore);
+                    vectorStore,
+                    new InMemoryKeywordStore());
 
-            IKnowledgeRetriever retriever =
+            IVectorRetriever vectorRetriever =
                 new KnowledgeRetriever(
                     embeddingService,
                     vectorStore,
@@ -118,6 +135,9 @@ public sealed class RagPipelineIntegrationTests
                     {
                         TopK = 5
                     }));
+
+            IKnowledgeRetriever retriever =
+                new VectorRetrieverAdapter(vectorRetriever);
 
             var indexedCount =
                 await indexer.IndexAsync(chunks);

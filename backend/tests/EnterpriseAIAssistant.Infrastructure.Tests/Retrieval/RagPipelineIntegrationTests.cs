@@ -64,20 +64,32 @@ public sealed class RagPipelineIntegrationTests
                 Options.Create(new OllamaEmbeddingOptions
                 {
                     Endpoint = "http://localhost:11434",
-                    EmbeddingModel = "nomic-embed-text",
+                    EmbeddingModel = "nomic-embed-text:latest",
                     EmbeddingDimensions = 768
                 }));
 
             IVectorStore vectorStore = CreateStore();
+            var keywordStore = new InMemoryKeywordStore();
 
             var indexer = new KnowledgeIndexer(
                 embeddingService,
-                vectorStore);
+                vectorStore,
+                keywordStore);
 
-            var retriever = new KnowledgeRetriever(
+            IVectorRetriever vectorRetriever = new KnowledgeRetriever(
                 embeddingService,
                 vectorStore,
                 Options.Create(new RetrievalOptions { TopK = 5 }));
+
+            var retriever = new HybridKnowledgeRetriever(
+                vectorRetriever,
+                keywordStore,
+                Options.Create(new RetrievalOptions { TopK = 5 }),
+                Options.Create(new HybridRetrievalOptions
+                {
+                    CandidateTopK = 20,
+                    RrfConstant = 60
+                }));
 
             // Act: load documents, generate embeddings, and index them.
             var chunks = await documentLoader.LoadAsync();
@@ -106,11 +118,11 @@ public sealed class RagPipelineIntegrationTests
 
             Assert.All(results, result =>
                 Assert.True(
-                    result.SimilarityScore >=
-                    0.50));
+                    double.IsFinite(result.RelevanceScore) &&
+                    result.RelevanceScore > 0));
 
             Assert.True(
-                double.IsFinite(results[0].SimilarityScore));
+                double.IsFinite(results[0].RelevanceScore));
         }
         finally
         {

@@ -8,7 +8,7 @@ namespace EnterpriseAIAssistant.Infrastructure.Retrieval;
 public sealed class KnowledgeRetriever(
     IEmbeddingService embeddingService,
     IVectorStore vectorStore,
-    IOptions<RetrievalOptions> retrievalOptions) : IKnowledgeRetriever
+    IOptions<RetrievalOptions> retrievalOptions) : IVectorRetriever
 {
     private readonly IEmbeddingService _embeddingService = embeddingService;
     private readonly IVectorStore _vectorStore = vectorStore;
@@ -29,11 +29,11 @@ public sealed class KnowledgeRetriever(
 
         var effectiveTopK = topK ?? _options.TopK;
 
-        if (effectiveTopK is < 1 or > InMemoryVectorStore.MaximumTopK)
+        if (effectiveTopK is < 1 or > RetrievalLimits.MaximumTopK)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(topK),
-                $"topK must be between 1 and {InMemoryVectorStore.MaximumTopK}.");
+                $"topK must be between 1 and {RetrievalLimits.MaximumTopK}.");
         }
 
         cancellationToken.ThrowIfCancellationRequested();

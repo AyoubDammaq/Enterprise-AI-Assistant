@@ -13,7 +13,6 @@ namespace EnterpriseAIAssistant.Infrastructure.Retrieval;
 /// </summary>
 public sealed class InMemoryVectorStore(ILogger<InMemoryVectorStore> logger, IOptions<RetrievalOptions> retrievalOptions) : IVectorStore
 {
-    public const int MaximumTopK = 20;
     private readonly object _gate = new();
     private readonly Dictionary<(string DocumentId, int ChunkIndex), EmbeddedChunk> _chunks = new();
     private int? _vectorDimensions;
@@ -170,9 +169,10 @@ public sealed class InMemoryVectorStore(ILogger<InMemoryVectorStore> logger, IOp
         }
 
         IReadOnlyList<RetrievedChunk> result = ranked
-            .Where(item => item.SimilarityScore >= _retrievalOptions.MinimumSimilarityScore)
-            .OrderByDescending(item => item.SimilarityScore)
+            .Where(item => item.RelevanceScore >= _retrievalOptions.MinimumSimilarityScore)
+            .OrderByDescending(item => item.RelevanceScore)
             .ThenBy(item => item.Chunk.Source, StringComparer.Ordinal)
+            .ThenBy(item => item.Chunk.DocumentId, StringComparer.Ordinal)
             .ThenBy(item => item.Chunk.ChunkIndex)
             .Take(topK)
             .ToArray();
@@ -194,10 +194,10 @@ public sealed class InMemoryVectorStore(ILogger<InMemoryVectorStore> logger, IOp
 
     private static void ValidateTopK(int topK)
     {
-        if (topK is < 1 or > MaximumTopK)
+        if (topK is < 1 or > RetrievalLimits.MaximumTopK)
         {
             throw new ArgumentOutOfRangeException(
-                nameof(topK), $"topK must be between 1 and {MaximumTopK}.");
+                nameof(topK), $"topK must be between 1 and {RetrievalLimits.MaximumTopK}.");
         }
     }
 

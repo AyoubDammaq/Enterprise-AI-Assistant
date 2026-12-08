@@ -6,7 +6,7 @@ public sealed class OllamaEmbeddingOptions
 
     public string Endpoint { get; set; } = "http://localhost:11434";
 
-    public string EmbeddingModel { get; set; } = "nomic-embed-text";
+    public string EmbeddingModel { get; set; } = "nomic-embed-text:latest";
 
     public int EmbeddingDimensions { get; set; } = 768;
 }

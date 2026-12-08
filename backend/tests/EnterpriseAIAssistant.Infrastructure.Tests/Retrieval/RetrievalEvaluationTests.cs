@@ -38,7 +38,7 @@ public sealed class RetrievalEvaluationTests
         Assert.Equal(2, results.Count);
         Assert.Equal("architecture-guide.md", results[0].Chunk.Source);
         Assert.True(
-            results[0].SimilarityScore > results[1].SimilarityScore);
+            results[0].RelevanceScore > results[1].RelevanceScore);
         Assert.Equal(1, embeddings.Calls);
     }
 
@@ -101,7 +101,7 @@ public sealed class RetrievalEvaluationTests
 
         Assert.Equal("relevant.md", result.Chunk.Source);
         Assert.True(
-            result.SimilarityScore >=
+            result.RelevanceScore >=
             0.50);
     }
 

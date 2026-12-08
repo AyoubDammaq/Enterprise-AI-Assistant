@@ -22,7 +22,7 @@ public sealed class KnowledgeServicesTests
                 : new float[] { 0, 1 });
 
         var store = CreateStore();
-        var indexer = new KnowledgeIndexer(embeddings, store);
+        var indexer = new KnowledgeIndexer(embeddings, store, new InMemoryKeywordStore());
 
         var chunks = new[]
         {
@@ -63,7 +63,7 @@ public sealed class KnowledgeServicesTests
     public async Task Indexer_EmptyInput_ReturnsZeroWithoutCallingEmbeddingService()
     {
         var embeddings = new FakeEmbeddingService(_ => new float[] { 1, 0 });
-        var indexer = new KnowledgeIndexer(embeddings, CreateStore());
+        var indexer = new KnowledgeIndexer(embeddings, CreateStore(), new InMemoryKeywordStore());
 
         var result = await indexer.IndexAsync(Array.Empty<DocumentChunk>());
 
@@ -130,7 +130,7 @@ public sealed class KnowledgeServicesTests
             _ => new float[] { 1f, 0f });
 
         var store = CreateStore();
-        var indexer = new KnowledgeIndexer(embeddings, store);
+        var indexer = new KnowledgeIndexer(embeddings, store, new InMemoryKeywordStore());
 
         var chunk = new DocumentChunk(
             DocumentId: "support-faq",
@@ -182,8 +182,8 @@ public sealed class KnowledgeServicesTests
 
         await store.UpsertAsync(new[]
         {
-        new EmbeddedChunk(chunk, new float[] { 1f, 0f })
-    });
+            new EmbeddedChunk(chunk, new float[] { 1f, 0f })
+        });
 
         var options = Options.Create(
             new RetrievalOptions { TopK = 5 });
@@ -206,6 +206,56 @@ public sealed class KnowledgeServicesTests
         Assert.Equal("support-faq::chunk-0004", retrievedChunk.ChunkId);
         Assert.Equal("Account Management", retrievedChunk.Section);
         Assert.Equal("How to reset a password?", retrievedChunk.Content);
+
+        Assert.Equal(1, embeddings.Calls);
+    }
+
+
+    [Fact]
+    public async Task Indexer_StoresChunksInBothVectorAndKeywordStores()
+    {
+        // Arrange
+        var embeddings = new FakeEmbeddingService(
+            _ => new float[] { 1f, 0f });
+
+        var vectorStore = CreateStore();
+        var keywordStore = new InMemoryKeywordStore();
+
+        var indexer = new KnowledgeIndexer(
+            embeddings,
+            vectorStore,
+            keywordStore);
+
+        var chunk = new DocumentChunk(
+            "support-faq",
+            "support-faq.md",
+            0,
+            "How to reset a password using the account recovery page?");
+
+        // Act
+        var indexedCount = await indexer.IndexAsync([chunk]);
+
+        // Assert: vector search
+        var vectorResults = await vectorStore.SearchAsync(
+            new float[] { 1f, 0f },
+            topK: 5);
+
+        // Assert: keyword search
+        var keywordResults = await keywordStore.SearchAsync(
+            "password recovery",
+            topK: 5);
+
+        Assert.Equal(1, indexedCount);
+        Assert.Single(vectorResults);
+        Assert.Single(keywordResults);
+
+        Assert.Equal(
+            chunk.ChunkId,
+            vectorResults[0].Chunk.ChunkId);
+
+        Assert.Equal(
+            chunk.ChunkId,
+            keywordResults[0].Chunk.ChunkId);
 
         Assert.Equal(1, embeddings.Calls);
     }

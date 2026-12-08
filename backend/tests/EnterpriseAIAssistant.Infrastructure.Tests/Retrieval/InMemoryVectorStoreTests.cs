@@ -1,4 +1,4 @@
-using EnterpriseAIAssistant.Application.DTOs;
+﻿using EnterpriseAIAssistant.Application.DTOs;
 using EnterpriseAIAssistant.Infrastructure.Configuration;
 using EnterpriseAIAssistant.Infrastructure.Retrieval;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -26,9 +26,9 @@ public sealed class InMemoryVectorStoreTests
 
         Assert.Equal(2, results.Count);
         Assert.Equal("password-reset.md", results[0].Chunk.Source);
-        Assert.Equal(1d, results[0].SimilarityScore, precision: 6);
+        Assert.Equal(1d, results[0].RelevanceScore, precision: 6);
         Assert.Equal("email.md", results[1].Chunk.Source);
-        Assert.Equal(0.8d, results[1].SimilarityScore, precision: 5);
+        Assert.Equal(0.8d, results[1].RelevanceScore, precision: 5);
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class InMemoryVectorStoreTests
 
         var result = Assert.Single(results);
         Assert.Equal("updated content", result.Chunk.Content);
-        Assert.Equal(1d, result.SimilarityScore, precision: 6);
+        Assert.Equal(1d, result.RelevanceScore, precision: 6);
     }
 
     [Fact]
@@ -145,6 +145,32 @@ public sealed class InMemoryVectorStoreTests
             () => store.SearchAsync(new float[] { 1, 0 }, topK: 1, cancellation.Token));
     }
 
+
+    [Fact]
+    public async Task SearchAsync_MaximumTopK_IsAccepted()
+    {
+        // Arrange
+        var store = CreateStore();
+
+        var chunks = Enumerable.Range(0, RetrievalLimits.MaximumTopK)
+            .Select(index => CreateEmbeddedChunk(
+                $"document-{index}",
+                $"document-{index}.md",
+                0,
+                [1f, 0f]))
+            .ToArray();
+
+        await store.UpsertAsync(chunks);
+
+        // Act
+        var results = await store.SearchAsync(
+            [1f, 0f],
+            topK: RetrievalLimits.MaximumTopK);
+
+        // Assert
+        Assert.Equal(RetrievalLimits.MaximumTopK, results.Count);
+    }
+
     private static EmbeddedChunk Embedded(
         string source,
         int index,
@@ -185,7 +211,7 @@ public sealed class InMemoryVectorStoreTests
         Assert.Single(results);
         Assert.Equal("relevant.md", results[0].Chunk.Source);
         Assert.True(
-            results[0].SimilarityScore >=
+            results[0].RelevanceScore >=
             0.50);
     }
 
@@ -220,7 +246,7 @@ public sealed class InMemoryVectorStoreTests
 
         Assert.All(results, result =>
             Assert.True(
-                result.SimilarityScore >=
+                result.RelevanceScore >=
                 0.50));
 
         Assert.Equal(
@@ -369,7 +395,7 @@ public sealed class InMemoryVectorStoreTests
 
         Assert.Equal(
             0.50,
-            result.SimilarityScore,
+            result.RelevanceScore,
             precision: 6);
     }
 
@@ -618,6 +644,42 @@ public sealed class InMemoryVectorStoreTests
         var result = Assert.Single(results);
 
         Assert.Equal("support-faq.md", result.Chunk.Source);
+    }
+
+    [Fact]
+    public async Task SearchAsync_WhenSourceAndChunkIndexAreEqual_UsesDocumentIdForOrdering()
+    {
+        var store = CreateStore();
+
+        await store.UpsertAsync(
+        [
+            CreateEmbeddedChunk("doc-b", "guide.md", 0, [1f, 0f]),
+        CreateEmbeddedChunk("doc-a", "guide.md", 0, [1f, 0f])
+        ]);
+
+        var results = await store.SearchAsync([1f, 0f], topK: 5);
+
+        Assert.Equal(2, results.Count);
+        Assert.Equal("doc-a", results[0].Chunk.DocumentId);
+        Assert.Equal("doc-b", results[1].Chunk.DocumentId);
+    }
+
+    [Fact]
+    public async Task UpsertAsync_WhenBatchContainsDuplicateKeys_LastChunkWins()
+    {
+        var store = CreateStore();
+
+        await store.UpsertAsync(
+        [
+            Embedded("guide.md", 0, "old content", new float[] { 1f, 0f }),
+        Embedded("guide.md", 0, "new content", new float[] { 0f, 1f })
+        ]);
+
+        var results = await store.SearchAsync(new float[] { 0f, 1f }, topK: 5);
+
+        var result = Assert.Single(results);
+        Assert.Equal("new content", result.Chunk.Content);
+        Assert.Equal(1d, result.RelevanceScore, precision: 6);
     }
 
     private static EmbeddedChunk CreateEmbeddedChunk(

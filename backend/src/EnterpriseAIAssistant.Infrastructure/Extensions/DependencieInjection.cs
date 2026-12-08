@@ -1,4 +1,4 @@
-﻿using EnterpriseAIAssistant.Application.Interfaces;
+using EnterpriseAIAssistant.Application.Interfaces;
 using EnterpriseAIAssistant.Infrastructure.AI;
 using EnterpriseAIAssistant.Infrastructure.Documents;
 using EnterpriseAIAssistant.Infrastructure.Identity;
@@ -60,12 +60,23 @@ namespace EnterpriseAIAssistant.Infrastructure.Extensions
             services.AddOptions<RetrievalOptions>()
                 .Bind(configuration.GetSection(RetrievalOptions.SectionName))
                 .Validate(
-                    options => options.TopK is >= 1 and <= InMemoryVectorStore.MaximumTopK,
-                    $"TopK must be between 1 and {InMemoryVectorStore.MaximumTopK}.")
+                    options => options.TopK is >= 1 and <= RetrievalLimits.MaximumTopK,
+                    $"TopK must be between 1 and {RetrievalLimits.MaximumTopK}.")
                 .Validate(
                     options => double.IsFinite(options.MinimumSimilarityScore)
                                && options.MinimumSimilarityScore is >= 0.0 and <= 1.0,
                     "MinimumSimilarityScore must be between 0.0 and 1.0.")
+                .ValidateOnStart();
+
+            services.AddOptions<HybridRetrievalOptions>()
+                .Bind(configuration.GetSection(HybridRetrievalOptions.SectionName))
+                .Validate(
+                    options => options.CandidateTopK is >= 1
+                               and <= RetrievalLimits.MaximumTopK,
+                    $"CandidateTopK must be between 1 and {RetrievalLimits.MaximumTopK}.")
+                .Validate(
+                    options => options.RrfConstant >= 1,
+                    "RrfConstant must be greater than or equal to 1.")
                 .ValidateOnStart();
 
             // RAG Day 5: Ollama embeddings and in-memory vector retrieval.
@@ -73,8 +84,13 @@ namespace EnterpriseAIAssistant.Infrastructure.Extensions
                 configuration.GetSection(OllamaEmbeddingOptions.SectionName));
             services.AddHttpClient<IEmbeddingService, OllamaEmbeddingService>();
             services.AddSingleton<IVectorStore, InMemoryVectorStore>();
+            services.AddSingleton<IKeywordStore, InMemoryKeywordStore>();
             services.AddScoped<IKnowledgeIndexer, KnowledgeIndexer>();
-            services.AddScoped<IKnowledgeRetriever, KnowledgeRetriever>();
+            // Vector engine used internally by the hybrid retriever.
+            services.AddScoped<IVectorRetriever, KnowledgeRetriever>();
+
+            // Hybrid retrieval exposed to the application layer.
+            services.AddScoped<IKnowledgeRetriever, HybridKnowledgeRetriever>();
 
             return services;
         }
